@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>สถานีลงชื่อ — รายการแข่งขัน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#eef1ef; --ink:#16241f; --muted:#5d6b66; --line:#d8ded9; --card:#fff;
+    --in:#1f7a52; --in-soft:#e4f2ea; --out:#c0631a; --out-soft:#fbeadd; --radius:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'IBM Plex Sans Thai','Sarabun','Noto Sans Thai',system-ui,sans-serif;
+    background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;padding:24px 16px 64px}
+  .wrap{max-width:880px;margin:0 auto}
+
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:14px;flex-wrap:wrap}
+  header h1{font-size:1.5rem;font-weight:700;letter-spacing:-.01em}
+  header p{color:var(--muted);font-size:.9rem;margin-top:2px}
+  .clock{text-align:right;line-height:1.1}
+  .clock .time{font-family:'IBM Plex Mono',monospace;font-size:2rem;font-weight:600}
+  .clock .date{color:var(--muted);font-size:.85rem;font-family:'IBM Plex Mono',monospace}
+
+  .syncbar{display:flex;align-items:center;gap:8px;font-size:.82rem;color:var(--muted);margin-bottom:18px;flex-wrap:wrap}
+  .dot{width:8px;height:8px;border-radius:50%;background:#b9c2bd;flex:none}
+  .dot.ok{background:var(--in)} .dot.busy{background:#d8a23a} .dot.err{background:#c0392b}
+  .syncbar a{color:var(--ink);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+
+  details.settings{margin-bottom:18px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius)}
+  details.settings summary{cursor:pointer;padding:12px 16px;font-weight:600;font-size:.92rem;list-style:none}
+  details.settings summary::-webkit-details-marker{display:none}
+  details.settings .body{padding:0 16px 16px}
+  details.settings p{font-size:.85rem;color:var(--muted);margin-bottom:8px;line-height:1.5}
+  .urlrow{display:flex;gap:8px}.urlrow input{flex:1}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;
+    box-shadow:0 1px 2px rgba(20,36,31,.04);border-top:4px solid var(--in);transition:border-color .2s}
+  .panel.mode-out{border-top-color:var(--out)}
+  .modebar{display:flex;align-items:center;gap:10px;margin-bottom:16px;font-weight:600;font-size:1.05rem}
+  .pill{font-size:.78rem;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--in-soft);color:var(--in)}
+  .mode-out .pill{background:var(--out-soft);color:var(--out)}
+
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:.82rem;font-weight:600;color:var(--muted);margin-bottom:6px}
+  input[type=text],select{width:100%;font:inherit;font-size:1rem;padding:11px 12px;border:1px solid var(--line);
+    border-radius:10px;background:#fff;color:var(--ink)}
+  input[type=text]:focus,select:focus{outline:none;border-color:var(--in);box-shadow:0 0 0 3px var(--in-soft)}
+  .mode-out input[type=text]:focus,.mode-out select:focus{border-color:var(--out);box-shadow:0 0 0 3px var(--out-soft)}
+  input:disabled,select:disabled{background:#f4f6f5;color:var(--muted)}
+  .comprow{display:flex;gap:8px}.comprow select,.comprow input[type=text]{flex:1;width:auto}
+  .addbtn{font:inherit;font-weight:600;font-size:.9rem;white-space:nowrap;color:var(--ink);background:#fff;
+    border:1px solid var(--line);border-radius:10px;padding:0 14px;cursor:pointer}
+  .addbtn:hover{background:#f6f8f7}
+
+  .recall{background:var(--out-soft);border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:.92rem;line-height:1.5}
+  .recall b{color:var(--out)}
+
+  button.submit{width:100%;font:inherit;font-weight:600;font-size:1.02rem;color:#fff;background:var(--in);
+    border:none;border-radius:10px;padding:13px;cursor:pointer;transition:background .15s,transform .05s}
+  .mode-out button.submit{background:var(--out)}
+  button.submit:hover{filter:brightness(1.05)} button.submit:active{transform:translateY(1px)}
+  button.submit:disabled{background:#b9c2bd;cursor:not-allowed;filter:none}
+
+  .toolbar{display:flex;align-items:center;justify-content:space-between;margin:30px 0 12px;gap:12px;flex-wrap:wrap}
+  .toolbar h2{font-size:1.05rem;font-weight:700}
+  .toolbar .count{color:var(--muted);font-weight:500;font-size:.85rem}
+  .btns{display:flex;gap:8px}
+  .ghost{font:inherit;font-size:.85rem;font-weight:600;color:var(--ink);background:#fff;border:1px solid var(--line);
+    border-radius:8px;padding:7px 12px;cursor:pointer}
+  .ghost:hover{background:#f6f8f7} .ghost.danger{color:#a52a2a}
+
+  .sheet{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+  table{width:100%;border-collapse:collapse;font-size:.92rem}
+  thead th{text-align:left;font-size:.74rem;font-weight:600;text-transform:uppercase;letter-spacing:.04em;
+    color:var(--muted);padding:11px 14px;background:#f6f8f7;border-bottom:1px solid var(--line)}
+  tbody td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  tbody tr:last-child td{border-bottom:none}
+  td.name{font-weight:600}
+  td.t{font-family:'IBM Plex Mono',monospace;font-size:.88rem;white-space:nowrap}
+  .dash{color:var(--line)}
+  .badge{font-size:.74rem;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+  .badge.here{background:var(--in-soft);color:var(--in)} .badge.gone{background:#eceeed;color:var(--muted)}
+  .empty{padding:34px 14px;text-align:center;color:var(--muted)}
+
+  @media(max-width:560px){.clock .time{font-size:1.6rem}}
+
+  .modal{position:fixed;inset:0;background:rgba(20,36,31,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
+  .modalcard{background:var(--card);border-radius:var(--radius);padding:22px;max-width:420px;width:100%;
+    box-shadow:0 12px 44px rgba(0,0,0,.22);border-top:4px solid var(--out)}
+  .modalcard h3{font-size:1.15rem;font-weight:700;margin-bottom:16px}
+  .modalcard input[type=time]{width:100%;font:inherit;font-size:1rem;padding:10px 12px;
+    border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+  .modalcard input[type=time]:focus{outline:none;border-color:var(--out);box-shadow:0 0 0 3px var(--out-soft)}
+  .opt{color:var(--muted);font-weight:400}
+  .bderr{color:#c0392b;font-size:.85rem;min-height:1.2em;margin-bottom:6px}
+  .modalbtns{display:flex;gap:10px;justify-content:flex-end;margin-top:6px}
+  .submit-sm{font:inherit;font-weight:600;color:#fff;background:var(--out);border:none;border-radius:10px;padding:10px 18px;cursor:pointer}
+  .submit-sm:hover{filter:brightness(1.05)}
+  .submit-sm:disabled{background:#b9c2bd;cursor:not-allowed;filter:none}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>สถานีลงชื่อ</h1>
+      <p>มาถึง → จดเวลา · เลือกชื่อเดิม → กลับบ้าน</p>
+    </div>
+    <div class="clock"><div class="time" id="clk">--:--</div><div class="date" id="dt"></div></div>
+  </header>
+
+  <div class="syncbar">
+    <span class="dot" id="dot"></span>
+    <span id="syncText">ยังไม่ได้เชื่อม Google Sheet — ทำงานแบบออฟไลน์</span>
+    <a id="refresh" style="display:none">รีเฟรช</a>
+  </div>
+
+  <details class="settings" id="settings">
+    <summary>⚙ ตั้งค่า Google Sheet</summary>
+    <div class="body">
+      <p>วาง Web app URL จาก Apps Script (ลงท้าย <b>/exec</b>) แล้วกดบันทึก — ข้อมูลจะเข้าแท็บตามเดือนอัตโนมัติ</p>
+      <div class="urlrow">
+        <input type="text" id="urlInput" placeholder="https://script.google.com/macros/s/.../exec">
+        <button class="ghost" id="saveUrl">บันทึก</button>
+      </div>
+    </div>
+  </details>
+
+  <div class="panel" id="panel">
+    <div class="modebar"><span id="modeTitle">บันทึกคนมาถึง</span><span class="pill" id="modePill">มาถึง</span></div>
+    <div class="field">
+      <label for="name">ชื่อเด็ก</label>
+      <div class="comprow">
+        <input type="text" id="name" list="names" placeholder="พิมพ์หรือเลือกชื่อเด็ก" autocomplete="off">
+        <button class="addbtn" id="addName" type="button">+ เพิ่ม</button>
+      </div>
+      <datalist id="names"></datalist>
+    </div>
+    <div id="recall" class="recall" style="display:none"></div>
+    <div class="field" id="compField">
+      <label for="comp">รายการแข่งขัน</label>
+      <div class="comprow">
+        <select id="comp"></select>
+        <button class="addbtn" id="addComp" type="button">+ เพิ่ม</button>
+      </div>
+    </div>
+    <button class="submit" id="submit">บันทึกมาถึง</button>
+  </div>
+
+  <div class="toolbar">
+    <h2>บันทึกเดือน <span id="monthLabel"></span> <span class="count" id="count"></span></h2>
+    <div class="btns">
+      <button class="ghost" id="backdate">🕓 ลงย้อนหลัง</button>
+      <button class="ghost" id="export">ส่งออก CSV</button>
+      <button class="ghost danger" id="reset">ล้างหน้าจอ</button>
+    </div>
+  </div>
+
+  <div class="sheet">
+    <table>
+      <thead><tr><th>ชื่อเด็ก</th><th>รายการแข่งขัน</th><th>เวลามา</th><th>เวลากลับ</th><th>สถานะ</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="modal" id="bdModal" style="display:none">
+  <div class="modalcard">
+    <h3>🕓 ลงย้อนหลัง</h3>
+    <div class="field">
+      <label for="bdName">ชื่อเด็ก</label>
+      <input type="text" id="bdName" list="names" placeholder="พิมพ์หรือเลือกชื่อเด็ก" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="bdComp">รายการแข่งขัน</label>
+      <select id="bdComp"></select>
+    </div>
+    <div class="field">
+      <label for="bdIn">เวลามา</label>
+      <input type="time" id="bdIn">
+    </div>
+    <div class="field">
+      <label for="bdOut">เวลากลับ <span class="opt">(เว้นว่างได้ถ้ายังไม่กลับ)</span></label>
+      <input type="time" id="bdOut">
+    </div>
+    <div class="bderr" id="bdErr"></div>
+    <div class="modalbtns">
+      <button class="ghost" id="bdCancel">ยกเลิก</button>
+      <button class="submit-sm" id="bdSave">บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===== รายชื่อตั้งต้น ===== */
+const ROSTER = ["แอดซายน์","สกาย","ข้าวปั้น","นโม","เบฟ","เจ้าคุณ","นาวิน","อาร์โนล์ด","มิวนิค","อาร์ม",
+  "ปันโน","ข้าวปุ้น","ปัญญ์","พร้อม","แกงส้ม","มี๊","บีลีฟ","มาวิน","มีนา","ข้าวตู","ปันปัน","ช้างน้อย",
+  "ไบร์ท","ภู","ติณห์","ทังก้า","แพงตอง","แดริค","มิตตะ","เอม","ปุญญ์Junior","มาร์ช","ต้นน้ำ","บีม","ปิ่น"];
+const COMP_DEFAULT = ["WRO 2026 รอบภูมิภาคกรุงเทพ","WRO 2026 รอบชิงแชมป์ประเทศไทย","Roborave Osaka","RoboChallenge Beijing"];
+
+const LS_URL="checkin-sheet-url", LS_COMPS="checkin-comps", LS_NAMES="checkin-names";
+const DEFAULT_URL="https://script.google.com/macros/s/AKfycbyFF7mxxGEQUom2V_WrOZJCjosvvmYhOftu5PGmrF10gKjl4A5BQ4qCzVEcmVeGcZKA/exec";
+function monthTab(){ const n=new Date(); return n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0"); }
+const MONTH = monthTab();
+const LS_ROWS = "checkin-rows-"+MONTH;
+
+let rows=[], comps=[], custNames=[], activeMode="in", activeRowId=null, SHEET_URL="";
+
+/* ===== local cache ===== */
+function loadLocal(){ try{ rows=JSON.parse(localStorage.getItem(LS_ROWS)||"[]"); }catch(e){ rows=[]; } }
+function saveLocal(){ try{ localStorage.setItem(LS_ROWS,JSON.stringify(rows)); }catch(e){} }
+function loadUrl(){ try{ SHEET_URL=localStorage.getItem(LS_URL)||DEFAULT_URL; }catch(e){ SHEET_URL=DEFAULT_URL; } }
+function saveUrlLS(u){ try{ localStorage.setItem(LS_URL,u); }catch(e){} }
+function loadComps(){ try{ const s=JSON.parse(localStorage.getItem(LS_COMPS)||"[]"); comps=[...new Set([...COMP_DEFAULT,...s])]; }catch(e){ comps=[...COMP_DEFAULT]; } }
+function saveComps(){ try{ localStorage.setItem(LS_COMPS,JSON.stringify(comps)); }catch(e){} }
+function loadNames(){ try{ custNames=JSON.parse(localStorage.getItem(LS_NAMES)||"[]"); }catch(e){ custNames=[]; } }
+function saveNames(){ try{ localStorage.setItem(LS_NAMES,JSON.stringify(custNames)); }catch(e){} }
+
+/* ===== clock ===== */
+function tick(){ const n=new Date();
+  clk.textContent=n.toLocaleTimeString("th-TH",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+  dt.textContent=n.toLocaleDateString("th-TH",{weekday:"short",day:"numeric",month:"short"}); }
+function stamp(){ return new Date().toLocaleString("th-TH",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}); }
+setInterval(tick,1000); tick();
+
+/* ===== sync ===== */
+function setStatus(state,msg){ dot.className="dot"+(state?" "+state:""); syncText.textContent=msg;
+  refresh.style.display=SHEET_URL?"inline":"none"; }
+async function pullSheet(){ if(!SHEET_URL)return; setStatus("busy","กำลังดึงข้อมูลจาก Sheet…");
+  try{ const res=await fetch(SHEET_URL+"?sheet="+encodeURIComponent(MONTH)); const d=await res.json();
+    if(d&&d.ok){ rows=d.rows.map(r=>({id:String(r.id),name:r.name,comp:r.comp,timeIn:r.timeIn||"",timeOut:r.timeOut||"",sheet:MONTH}));
+      saveLocal(); render(); refreshMode(); setStatus("ok","ซิงค์กับ Sheet แล้ว ("+MONTH+")"); }
+    else setStatus("err","Sheet ตอบกลับผิดพลาด"); }
+  catch(e){ setStatus("err","ดึงข้อมูลไม่สำเร็จ — แสดงข้อมูลในเครื่อง"); } }
+async function push(p){ if(!SHEET_URL)return; setStatus("busy","กำลังบันทึกเข้า Sheet…");
+  try{ await fetch(SHEET_URL,{method:"POST",body:JSON.stringify(p)}); setStatus("ok","บันทึกเข้า Sheet แล้ว ("+MONTH+")"); }
+  catch(e){ setStatus("err","บันทึก Sheet ไม่สำเร็จ (เก็บไว้ในเครื่องแล้ว)"); } }
+
+/* ===== helpers ===== */
+function esc(s){ return (s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function openRowFor(name){ return rows.find(r=>r.name===name && !r.timeOut)||null; }
+function knownNames(){ return new Set([...ROSTER, ...custNames, ...rows.map(r=>r.name)]); }
+function updateSubmitState(){
+  const compVal=document.getElementById("comp").value;
+  const nameVal=document.getElementById("name").value.trim();
+  // โหมดกลับบ้านกดได้เสมอ / โหมดมาถึงต้องเลือกรายการ + ชื่อต้องอยู่ในลิสต์
+  submit.disabled = (activeMode==="in" && (!compVal || !nameVal || !knownNames().has(nameVal)));
+}
+
+/* ===== competitions dropdown ===== */
+function compOptions(){
+  const list=(comps && comps.length)?comps:COMP_DEFAULT; // กันว่าง
+  return `<option value="">— เลือกรายการแข่งขัน —</option>`+
+    list.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("");
+}
+function renderComps(keep){
+  const sel=document.getElementById("comp"); const cur=(keep!==undefined?keep:sel.value);
+  sel.innerHTML=compOptions();
+  sel.value=(cur && comps.includes(cur))?cur:"";
+  updateSubmitState();
+}
+function addComp(){
+  if(!adminOK()) return;
+  const v=(prompt("ชื่อรายการแข่งขันใหม่")||"").trim();
+  if(!v) return;
+  if(!comps.includes(v)){ comps.push(v); saveComps(); }
+  renderComps(v);
+}
+function addName(){
+  if(!adminOK()) return;
+  const v=(prompt("ชื่อเด็กใหม่")||"").trim();
+  if(!v) return;
+  if(!ROSTER.includes(v) && !custNames.includes(v)){ custNames.push(v); saveNames(); render(); }
+  const inp=document.getElementById("name"); inp.value=v; refreshMode(); inp.focus();
+}
+
+/* ===== mode (เด้งกลับบ้าน) ===== */
+function refreshMode(){
+  const name=document.getElementById("name").value.trim();
+  const open=name?openRowFor(name):null;
+  const sel=document.getElementById("comp"), addBtn=document.getElementById("addComp");
+  if(open){
+    activeMode="out"; activeRowId=open.id;
+    panel.classList.add("mode-out");
+    modeTitle.textContent="บันทึกกลับบ้าน"; modePill.textContent="กลับบ้าน 🏠"; submit.textContent="บันทึกกลับบ้าน";
+    recall.style.display="block";
+    recall.innerHTML=`<b>${esc(open.name)} กลับบ้าน</b> · มาถึงเมื่อ ${esc(open.timeIn)} น.`+
+      (open.comp?`<br>รายการ: ${esc(open.comp)}`:"");
+    if(open.comp && !comps.includes(open.comp)){ comps.push(open.comp); renderComps(open.comp); }
+    sel.value=open.comp||""; sel.disabled=true; addBtn.disabled=true;
+  }else{
+    activeMode="in"; activeRowId=null;
+    panel.classList.remove("mode-out");
+    modeTitle.textContent="บันทึกคนมาถึง"; modePill.textContent="มาถึง"; submit.textContent="บันทึกมาถึง";
+    recall.style.display="none"; sel.disabled=false; addBtn.disabled=false;
+  }
+  updateSubmitState();
+}
+
+/* ===== submit ===== */
+async function doSubmit(){
+  const nameInput=document.getElementById("name"), sel=document.getElementById("comp");
+  const name=nameInput.value.trim();
+  if(!name){ nameInput.focus(); return; }
+  if(activeMode==="in"){
+    if(!sel.value){ sel.focus(); return; }
+    if(!knownNames().has(name)){ nameInput.focus(); return; }   // ชื่อต้องอยู่ในลิสต์
+  }
+  if(activeMode==="out" && activeRowId){
+    const row=rows.find(r=>r.id===activeRowId);
+    if(row){ row.timeOut=stamp(); saveLocal(); render(); push({action:"checkout",sheet:row.sheet||MONTH,id:row.id,timeOut:row.timeOut}); }
+  }else{
+    const row={id:Date.now()+"-"+Math.random().toString(36).slice(2,6),
+      name, comp:sel.value, timeIn:stamp(), timeOut:"", sheet:MONTH};
+    rows.push(row); saveLocal(); render();
+    push({action:"checkin",sheet:MONTH,id:row.id,name:row.name,comp:row.comp,timeIn:row.timeIn});
+  }
+  nameInput.value=""; refreshMode(); nameInput.focus();
+}
+
+/* ===== render ===== */
+function render(){
+  monthLabel.textContent=MONTH;
+  const names=[...new Set([...ROSTER, ...custNames, ...rows.map(r=>r.name)])];
+  document.getElementById("names").innerHTML=names.map(n=>`<option value="${esc(n)}">`).join("");
+  const here=rows.filter(r=>!r.timeOut).length;
+  count.textContent=rows.length?`· ทั้งหมด ${rows.length} · ยังอยู่ ${here}`:"";
+  const tb=document.getElementById("rows");
+  if(!rows.length){ tb.innerHTML=`<tr><td colspan="5" class="empty">ยังไม่มีบันทึกเดือนนี้ — เริ่มจากเลือกชื่อเด็กด้านบน</td></tr>`; return; }
+  tb.innerHTML=[...rows].reverse().map(r=>{
+    const status=r.timeOut?`<span class="badge gone">✓ กลับแล้ว</span>`:`<span class="badge here">🟢 อยู่</span>`;
+    return `<tr><td class="name">${esc(r.name)}</td>
+      <td>${r.comp?esc(r.comp):'<span class="dash">—</span>'}</td>
+      <td class="t">${esc(r.timeIn)||'<span class="dash">—</span>'}</td>
+      <td class="t">${r.timeOut?esc(r.timeOut):'<span class="dash">—</span>'}</td>
+      <td>${status}</td></tr>`;
+  }).join("");
+}
+
+/* ===== export / reset ===== */
+function exportCsv(){
+  const head=["ชื่อเด็ก","รายการแข่งขัน","เวลามา","เวลากลับ","สถานะ"];
+  const lines=rows.map(r=>[r.name,r.comp||"",r.timeIn||"",r.timeOut||"",r.timeOut?"กลับแล้ว":"อยู่"]);
+  const csv=[head,...lines].map(row=>row.map(c=>`"${(c+"").replace(/"/g,'""')}"`).join(",")).join("\n");
+  const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+  a.download=`checkin-${MONTH}.csv`; a.click();
+}
+function reset(){ if(!rows.length)return;
+  if(confirm("ล้างข้อมูลเดือนนี้ที่แสดงในหน้าจอ (ในเครื่อง)? — ข้อมูลใน Google Sheet ไม่ถูกลบ")){
+    rows=[]; saveLocal(); render(); refreshMode(); } }
+
+/* ===== settings ===== */
+function applyUrlUI(){ urlInput.value=SHEET_URL;
+  if(SHEET_URL){ setStatus("","เชื่อม Sheet แล้ว — กดรีเฟรชเพื่อซิงค์"); refresh.style.display="inline"; }
+  else setStatus("","ยังไม่ได้เชื่อม Google Sheet — ทำงานแบบออฟไลน์"); }
+
+/* ===== wire ===== */
+document.getElementById("name").addEventListener("input",refreshMode);
+document.getElementById("submit").addEventListener("click",doSubmit);
+document.getElementById("name").addEventListener("keydown",e=>{if(e.key==="Enter")doSubmit();});
+document.getElementById("comp").addEventListener("change",updateSubmitState);
+document.getElementById("addComp").addEventListener("click",addComp);
+document.getElementById("addName").addEventListener("click",addName);
+document.getElementById("export").addEventListener("click",exportCsv);
+document.getElementById("reset").addEventListener("click",reset);
+document.getElementById("refresh").addEventListener("click",pullSheet);
+document.getElementById("saveUrl").addEventListener("click",()=>{
+  SHEET_URL=urlInput.value.trim(); saveUrlLS(SHEET_URL); applyUrlUI();
+  if(SHEET_URL){ settings.open=false; pullSheet(); }
+});
+
+/* ===== start ===== */
+/* ===== admin code (กันเด็กแก้ตั้งค่า / เพิ่มชื่อ-รายการ) ===== */
+const PASSCODE="1234";
+function adminOK(){
+  try{ if(sessionStorage.getItem("checkin-admin")==="1") return true; }catch(e){}
+  const v=prompt("ใส่รหัสผู้ดูแล");
+  if(v===PASSCODE){ try{ sessionStorage.setItem("checkin-admin","1"); }catch(e){} return true; }
+  if(v!==null) alert("รหัสไม่ถูกต้อง");
+  return false;
+}
+// ขอรหัสเฉพาะตอน "เปิด" ตั้งค่า (ปิดได้เลยไม่ต้องใส่)
+(function(){
+  const s=document.getElementById("settings");
+  s.querySelector("summary").addEventListener("click",e=>{
+    if(s.open) return;
+    e.preventDefault();
+    if(adminOK()) s.open=true;
+  });
+})();
+
+/* ===== ลงย้อนหลัง (ใส่แค่เวลา วันที่เป็นวันนี้) ===== */
+function nowTimeValue(){ const d=new Date(),p=n=>String(n).padStart(2,"0"); return p(d.getHours())+":"+p(d.getMinutes()); }
+function todayAt(hhmm){ const [h,m]=hhmm.split(":").map(Number); const d=new Date(); d.setHours(h,m,0,0); return d; }
+function fmtTime(hhmm){ if(!hhmm) return ""; return todayAt(hhmm).toLocaleString("th-TH",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}); }
+
+function updateBdSaveState(){ document.getElementById("bdSave").disabled = !(bdComp.value && knownNames().has(bdName.value.trim())); }
+function openBackdate(){
+  if(!adminOK()) return;
+  bdComp.innerHTML=compOptions();
+  bdErr.textContent=""; bdName.value=""; bdOut.value=""; bdIn.value=nowTimeValue();
+  updateBdSaveState();
+  bdModal.style.display="flex"; bdName.focus();
+}
+function closeBackdate(){ bdModal.style.display="none"; }
+
+function saveBackdate(){
+  const name=bdName.value.trim(), comp=bdComp.value, tin=bdIn.value, tout=bdOut.value;
+  if(!name){ bdErr.textContent="กรอกชื่อเด็ก"; bdName.focus(); return; }
+  if(!knownNames().has(name)){ bdErr.textContent="ชื่อนี้ไม่อยู่ในลิสต์ — เพิ่มชื่อด้วยปุ่ม + เพิ่ม ก่อน"; bdName.focus(); return; }
+  if(!comp){ bdErr.textContent="เลือกรายการแข่งขัน"; bdComp.focus(); return; }
+  if(!tin){ bdErr.textContent="เลือกเวลามา"; bdIn.focus(); return; }
+  if(tout && todayAt(tout) < todayAt(tin)){ bdErr.textContent="เวลากลับต้องอยู่หลังเวลามา"; return; }
+
+  const id=Date.now()+"-"+Math.random().toString(36).slice(2,6);
+  const row={ id, name, comp, timeIn:fmtTime(tin), timeOut:tout?fmtTime(tout):"", sheet:MONTH };
+  rows.push(row); saveLocal(); render();
+  closeBackdate();                       // เด้งออกทันที ไม่รอเน็ต
+
+  if(SHEET_URL){                          // ซิงค์เข้า Sheet เบื้องหลัง
+    (async()=>{
+      await push({action:"checkin",sheet:MONTH,id,name,comp,timeIn:row.timeIn});
+      if(row.timeOut) await push({action:"checkout",sheet:MONTH,id,timeOut:row.timeOut});
+      setStatus("ok","บันทึกย้อนหลังเข้า Sheet แล้ว");
+    })();
+  }
+}
+
+document.getElementById("backdate").addEventListener("click",openBackdate);
+document.getElementById("bdCancel").addEventListener("click",closeBackdate);
+document.getElementById("bdSave").addEventListener("click",saveBackdate);
+document.getElementById("bdComp").addEventListener("change",updateBdSaveState);
+document.getElementById("bdName").addEventListener("input",updateBdSaveState);
+bdModal.addEventListener("click",e=>{ if(e.target===bdModal) closeBackdate(); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape" && bdModal.style.display==="flex") closeBackdate(); });
+
+/* ===== start ===== */
+loadUrl(); loadComps(); loadNames(); loadLocal();
+renderComps(""); render(); refreshMode(); applyUrlUI();
+if(SHEET_URL) pullSheet();
+</script>
+</body>
+</html>
